@@ -1,0 +1,781 @@
+{% extends 'AB_base.html' %}
+{% block title %} All Receipt Items {% endblock %}
+{% block content %}
+<div class="page-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">All Receipt Items</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="itemList">
+                            <div class="row g-4 mb-3">
+                                <div class="col-sm-auto">
+                                    <div>
+                                        <button type="button" class="btn btn-success add-btn" id="create-btn"
+                                            data-bs-target="#showModal">
+                                            <i class="ri-add-line align-bottom me-1"></i> <a
+                                                href="{% url 'dashboard' %}"
+                                                style="text-decoration: none; color: rgb(255, 255, 255);">Upload
+                                                Receipts</a>
+                                        </button>
+                                        <button class="btn btn-soft-danger" onclick="deleteMultipleItems()">
+                                            <i class="ri-delete-bin-2-line"></i> Delete Selected
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-sm">
+                                    <div class="d-flex justify-content-sm-end">
+                                        <div class="search-box ms-2">
+                                            <input type="text" class="form-control search" id="itemSearchInput"
+                                                placeholder="Search...">
+                                            <i class="ri-search-line search-icon"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive table-card mt-3 mb-1">
+                                <table class="table align-middle table-nowrap" id="itemTable">
+                                    <thead class="table-light text-center">
+                                        <tr>
+                                            <th scope="col" style="width: 50px;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="checkAllItems"
+                                                        onclick="toggleSelectAllItems(this)">
+                                                </div>
+                                            </th>
+                                            <th>ID</th>
+                                            <th>Receipt ID</th>
+                                            <th>Line Number</th>
+                                            <th>SKU</th>
+                                            <th>Product Name</th>
+                                            <th>Quantity</th>
+                                            <th>Total Price</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="list form-check-all text-center" id="itemTableBody">
+                                        {% for item in receipt_items %}
+                                        <tr id="item-row-{{ item.id }}" class="item-row">
+                                            <th scope="row">
+                                                <div class="form-check">
+                                                    <input class="form-check-input item-row-checkbox" type="checkbox"
+                                                        name="chk_child" value="{{ item.id }}">
+                                                </div>
+                                            </th>
+                                            <td class="id" style="color: #868585;">{{ forloop.counter }}</td>
+                                            <td class="receipt_id">
+                                                <a href="{% url 'receipt_details' item.receipt.id %}"
+                                                    class="text-primary fw-medium" style="text-decoration: none;">
+                                                    #{{ item.receipt.id }}
+                                                </a>
+                                            </td>
+                                            <td class="line_number">{{ item.line_number }}</td>
+                                            <td class="sku">{{ item.sku|default:"N/A" }}</td>
+                                            <td class="product_name">{{ item.product_name|default:"N/A" }}</td>
+                                            <td class="quantity">{{ item.quantity|default:"N/A" }}</td>
+                                            <td class="total_price">{{ item.total_price|default:"N/A" }}</td>
+                                            <td class="status">
+                                                <span
+                                                    class="badge bg-{% if item.status == 'processed' %}success{% elif item.status == 'flagged' %}danger{% else %}warning{% endif %}-subtle text-{% if item.status == 'processed' %}success{% elif item.status == 'flagged' %}danger{% else %}warning{% endif %} text-uppercase">
+                                                    {{ item.status|title }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex gap-2 justify-content-center">
+                                                    <!-- View Details Button - Will redirect to a new page -->
+                                                    <button class="btn btn-sm btn-info view-item-btn"
+                                                        onclick="window.location.href='{% url 'item_details' item.id %}'">
+                                                        View Details
+                                                    </button>
+
+                                                    <!-- Edit Item Button mein data attributes ensure karein -->
+                                                    <button class="btn btn-sm btn-warning edit-item-btn"
+                                                        data-bs-toggle="modal" data-bs-target="#editItemModal"
+                                                        data-item-id="{{ item.id }}" data-line="{{ item.line_number }}"
+                                                        data-sku="{{ item.sku|default:'' }}"
+                                                        data-product="{{ item.product_name|default:'' }}"
+                                                        data-qty="{{ item.quantity|default:'' }}"
+                                                        data-unit="{{ item.unit_price|default:'' }}"
+                                                        data-total="{{ item.total_price|default:'' }}"
+                                                        data-status="{{ item.status }}"
+                                                        data-raw-text="{{ item.raw_text|default:'' }}">
+                                                        Edit
+                                                    </button>
+
+                                                    <!-- Remove Button - Now opens SweetAlert directly -->
+                                                    <button class="btn btn-sm btn-danger remove-item-btn"
+                                                        onclick="showDeleteConfirmation('{{ item.id }}')">
+                                                        <i class="ri-delete-bin-line"></i> Remove
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                <div id="itemNoResult" class="noresult" style="display: none">
+                                    <div class="text-center">
+                                        <lord-icon src="https://cdn.lordicon.com/msoeawqm.json" trigger="loop"
+                                            colors="primary:#121331,secondary:#08a88a"
+                                            style="width:75px;height:75px"></lord-icon>
+                                        <h5 class="mt-2">Sorry! No Result Found</h5>
+                                        <p class="text-muted mb-0">We've searched but did not find any matches.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Pagination -->
+                            <div class="d-flex justify-content-end mt-3">
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination mb-0" id="itemPagination">
+                                        <!-- Pagination will be generated by JavaScript -->
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Edit Item Modal -->
+<!-- Modal HTML -->
+<div class="modal fade" id="editItemModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form id="editItemForm">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Receipt Item</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="item_id" name="item_id">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Product Name</label>
+                            <input type="text" class="form-control" name="product_name" id="product_name">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">SKU</label>
+                            <input type="text" class="form-control" name="sku" id="sku">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Line Number</label>
+                            <input type="number" class="form-control" name="line_number" id="line_number" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" step="0.01" class="form-control" name="quantity" id="quantity">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Unit Price</label>
+                            <input type="number" step="0.01" class="form-control" name="unit_price" id="unit_price">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Total Price</label>
+                            <input type="number" step="0.01" class="form-control" name="total_price" id="total_price">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Status</label>
+                            <select class="form-select" id="edit-status" name="status" required>
+                                <option value="processed">Processed</option>
+                                <option value="flagged">Flagged for review</option>
+                            </select>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label">Raw Text</label>
+                            <textarea class="form-control" name="raw_text" id="raw_text" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-success" onclick="updateItem()">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variables for items
+    let currentItemPage = 1;
+    const itemsPerPage = 10;
+    let allItems = [];
+    let filteredItems = [];
+    let currentItemId = null;
+    let itemSortColumn = null;
+    let itemSortDirection = 'asc';
+
+    // CSRF Token Function
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    // Initialize when DOM is loaded
+    document.addEventListener('DOMContentLoaded', function () {
+        // Get all items from table
+        const rows = document.querySelectorAll('#itemTableBody .item-row');
+        allItems = Array.from(rows);
+
+        // Store original data in each row
+        allItems.forEach((row, index) => {
+            const cells = row.querySelectorAll('td');
+            const idCell = row.querySelector('.id');
+            const receiptIdCell = row.querySelector('.receipt_id');
+            const lineNumberCell = row.querySelector('.line_number');
+            const skuCell = row.querySelector('.sku');
+            const productNameCell = row.querySelector('.product_name');
+            const quantityCell = row.querySelector('.quantity');
+            const totalPriceCell = row.querySelector('.total_price');
+            const statusCell = row.querySelector('.status');
+
+            row.dataset.index = index;
+            row.dataset.id = idCell ? idCell.textContent.trim() : '';
+            row.dataset.receiptId = receiptIdCell ? receiptIdCell.textContent.trim() : '';
+            row.dataset.lineNumber = lineNumberCell ? lineNumberCell.textContent.trim() : '';
+            row.dataset.sku = skuCell ? skuCell.textContent.trim() : '';
+            row.dataset.productName = productNameCell ? productNameCell.textContent.trim() : '';
+            row.dataset.quantity = quantityCell ? quantityCell.textContent.trim() : '';
+            row.dataset.totalPrice = totalPriceCell ? totalPriceCell.textContent.trim() : '';
+            row.dataset.status = statusCell ? statusCell.textContent.trim() : '';
+        });
+        filteredItems = [...allItems];
+
+        // Initialize pagination
+        setupItemsPagination();
+        showItemsPage(1);
+
+        // Setup search
+        document.getElementById('itemSearchInput').addEventListener('input', function (e) {
+            filterItemsTable(e.target.value);
+        });
+
+        // Setup edit modal
+        const editModal = document.getElementById('editItemModal');
+        editModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            loadItemForEdit(button);
+        });
+
+        // Setup checkbox events
+        document.getElementById('checkAllItems').addEventListener('change', function () {
+            toggleSelectAllItems(this);
+        });
+
+        // Add event listeners to individual checkboxes
+        document.querySelectorAll('.item-row-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function () {
+                updateSelectAllItemsCheckbox();
+            });
+        });
+    });
+
+    // Filter items table based on search input
+    function filterItemsTable(searchTerm) {
+        searchTerm = searchTerm.toLowerCase();
+
+        if (!searchTerm) {
+            filteredItems = [...allItems];
+        } else {
+            filteredItems = allItems.filter(row => {
+                return (
+                    row.dataset.id.toLowerCase().includes(searchTerm) ||
+                    row.dataset.receiptId.toLowerCase().includes(searchTerm) ||
+                    row.dataset.lineNumber.toLowerCase().includes(searchTerm) ||
+                    row.dataset.sku.toLowerCase().includes(searchTerm) ||
+                    row.dataset.productName.toLowerCase().includes(searchTerm) ||
+                    row.dataset.quantity.toLowerCase().includes(searchTerm) ||
+                    row.dataset.totalPrice.toLowerCase().includes(searchTerm) ||
+                    row.dataset.status.toLowerCase().includes(searchTerm)
+                );
+            });
+        }
+
+        // Show/hide no result message
+        const noResultDiv = document.getElementById('itemNoResult');
+        if (filteredItems.length === 0) {
+            noResultDiv.style.display = 'block';
+        } else {
+            noResultDiv.style.display = 'none';
+        }
+
+        // Reset to first page
+        currentItemPage = 1;
+        setupItemsPagination();
+        showItemsPage(currentItemPage);
+    }
+
+    // Sort items table
+    function sortItemsTable(columnIndex) {
+        if (itemSortColumn === columnIndex) {
+            itemSortDirection = itemSortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            itemSortColumn = columnIndex;
+            itemSortDirection = 'asc';
+        }
+
+        filteredItems.sort((a, b) => {
+            let aValue, bValue;
+
+            switch (columnIndex) {
+                case 2: // Receipt ID
+                    aValue = parseInt(a.dataset.receiptId) || 0;
+                    bValue = parseInt(b.dataset.receiptId) || 0;
+                    break;
+                case 3: // Line Number
+                    aValue = parseInt(a.dataset.lineNumber) || 0;
+                    bValue = parseInt(b.dataset.lineNumber) || 0;
+                    break;
+                case 4: // SKU
+                    aValue = a.dataset.sku.toLowerCase();
+                    bValue = b.dataset.sku.toLowerCase();
+                    break;
+                case 5: // Product Name
+                    aValue = a.dataset.productName.toLowerCase();
+                    bValue = b.dataset.productName.toLowerCase();
+                    break;
+                case 6: // Quantity
+                    aValue = parseFloat(a.dataset.quantity) || 0;
+                    bValue = parseFloat(b.dataset.quantity) || 0;
+                    break;
+                case 8: // Total Price
+                    aValue = parseFloat(a.dataset.totalPrice) || 0;
+                    bValue = parseFloat(b.dataset.totalPrice) || 0;
+                    break;
+                case 9: // Status
+                    aValue = a.dataset.status.toLowerCase();
+                    bValue = b.dataset.status.toLowerCase();
+                    break;
+                default:
+                    return 0;
+            }
+
+            if (aValue < bValue) return itemSortDirection === 'asc' ? -1 : 1;
+            if (aValue > bValue) return itemSortDirection === 'asc' ? 1 : -1;
+            return 0;
+        });
+
+        showItemsPage(currentItemPage);
+    }
+
+    // Setup items pagination
+    function setupItemsPagination() {
+        const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+        const paginationDiv = document.getElementById('itemPagination');
+        paginationDiv.innerHTML = '';
+
+        if (totalPages <= 1) return;
+
+        // Previous button
+        const prevLi = document.createElement('li');
+        prevLi.className = `page-item ${currentItemPage === 1 ? 'disabled' : ''}`;
+        prevLi.innerHTML = `<a class="page-link" href="javascript:void(0);" onclick="changeItemsPage(${currentItemPage - 1})">Previous</a>`;
+        paginationDiv.appendChild(prevLi);
+
+        // Page numbers
+        for (let i = 1; i <= totalPages; i++) {
+            const li = document.createElement('li');
+            li.className = `page-item ${i === currentItemPage ? 'active' : ''}`;
+            li.innerHTML = `<a class="page-link" href="javascript:void(0);" onclick="changeItemsPage(${i})">${i}</a>`;
+            paginationDiv.appendChild(li);
+        }
+
+        // Next button
+        const nextLi = document.createElement('li');
+        nextLi.className = `page-item ${currentItemPage === totalPages ? 'disabled' : ''}`;
+        nextLi.innerHTML = `<a class="page-link" href="javascript:void(0);" onclick="changeItemsPage(${currentItemPage + 1})">Next</a>`;
+        paginationDiv.appendChild(nextLi);
+    }
+
+    // Change items page
+    function changeItemsPage(page) {
+        if (page < 1 || page > Math.ceil(filteredItems.length / itemsPerPage)) return;
+        currentItemPage = page;
+        showItemsPage(page);
+        setupItemsPagination();
+    }
+
+    // Show specific items page
+    function showItemsPage(page) {
+        const start = (page - 1) * itemsPerPage;
+        const end = start + itemsPerPage;
+
+        // First hide all rows
+        allItems.forEach(row => {
+            row.style.display = 'none';
+        });
+
+        // Show only rows for current page from filteredItems
+        const pageRows = filteredItems.slice(start, end);
+        pageRows.forEach(row => {
+            row.style.display = '';
+        });
+
+        // Also show no result message if no rows
+        const noResultDiv = document.getElementById('itemNoResult');
+        if (filteredItems.length === 0) {
+            noResultDiv.style.display = 'block';
+        } else {
+            noResultDiv.style.display = 'none';
+        }
+    }
+
+    // Toggle select all items checkboxes
+    function toggleSelectAllItems(source) {
+        const checkboxes = document.querySelectorAll('.item-row-checkbox');
+        const visibleRows = filteredItems.slice((currentItemPage - 1) * itemsPerPage, currentItemPage * itemsPerPage);
+
+        // Get IDs of visible rows
+        const visibleIds = visibleRows.map(row => {
+            const checkbox = row.querySelector('.item-row-checkbox');
+            return checkbox ? checkbox.value : null;
+        }).filter(id => id !== null);
+
+        // Toggle only visible checkboxes
+        checkboxes.forEach(checkbox => {
+            if (visibleIds.includes(checkbox.value)) {
+                checkbox.checked = source.checked;
+            }
+        });
+    }
+
+    // Update select all items checkbox
+    function updateSelectAllItemsCheckbox() {
+        const visibleRows = filteredItems.slice((currentItemPage - 1) * itemsPerPage, currentItemPage * itemsPerPage);
+        const visibleCheckboxes = visibleRows.map(row => row.querySelector('.item-row-checkbox')).filter(cb => cb);
+
+        if (visibleCheckboxes.length === 0) return;
+
+        const allChecked = visibleCheckboxes.every(cb => cb.checked);
+        const someChecked = visibleCheckboxes.some(cb => cb.checked);
+
+        const selectAllCheckbox = document.getElementById('checkAllItems');
+        selectAllCheckbox.checked = allChecked;
+        selectAllCheckbox.indeterminate = someChecked && !allChecked;
+    }
+
+    // Load item data for editing
+    function loadItemForEdit(button) {
+        console.log("=== DEBUG: Loading Item Data ===");
+        console.log("Button data attributes:", {
+            itemId: button.dataset.itemId,
+            status: button.dataset.status
+        });
+
+        document.getElementById("item_id").value = button.dataset.itemId;
+        document.getElementById("line_number").value = button.dataset.line;
+        document.getElementById("sku").value = button.dataset.sku || '';
+        document.getElementById("product_name").value = button.dataset.product || '';
+        document.getElementById("quantity").value = button.dataset.qty || '';
+        document.getElementById("unit_price").value = button.dataset.unit || '';
+        document.getElementById("total_price").value = button.dataset.total || '';
+        document.getElementById("raw_text").value = button.dataset.rawText || '';
+
+        // Set status dropdown value
+        const statusSelect = document.getElementById("edit-status");
+        const statusValue = button.dataset.status ? button.dataset.status.toLowerCase() : 'processed';
+        console.log("Setting status to:", statusValue);
+        statusSelect.value = statusValue;
+    }
+
+    // Universal SweetAlert confirmation function
+    function showConfirmation(title, text, confirmText, cancelText = 'Cancel') {
+        return Swal.fire({
+            title: title,
+            text: text,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: confirmText,
+            cancelButtonText: cancelText,
+            width: 500,
+            padding: '2em',
+            customClass: {
+                confirmButton: 'btn btn-primary',
+                cancelButton: 'btn btn-danger'
+            },
+            buttonsStyling: false
+        });
+    }
+
+    // Universal success message function
+    function showSuccessMessage(title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'success',
+            confirmButtonColor: '#3085d6',
+            confirmButtonText: 'OK',
+            timer: 3000,
+            timerProgressBar: true
+        });
+    }
+
+    // Universal error message function
+    function showErrorMessage(title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'error',
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'OK'
+        });
+    }
+
+    // Show delete confirmation for single item
+    function showDeleteConfirmation(itemId) {
+        showConfirmation(
+            'Are you sure?',
+            'You won\'t be able to revert this!',
+            'Yes, delete it!'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                deleteSingleItem(itemId);
+            }
+        });
+    }
+
+    // Delete single item
+    function deleteSingleItem(itemId) {
+        if (!itemId) return;
+
+        fetch(`/receipt-item/delete/${itemId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // Remove row from table
+                    const row = document.getElementById(`item-row-${itemId}`);
+                    if (row) {
+                        row.remove();
+                        // Update arrays
+                        allItems = allItems.filter(r => r.id !== `item-row-${itemId}`);
+                        filteredItems = filteredItems.filter(r => r.id !== `item-row-${itemId}`);
+
+                        // Update pagination
+                        setupItemsPagination();
+                        showItemsPage(currentItemPage);
+                    }
+
+                    // Show success message
+                    showSuccessMessage('Deleted!', 'Item has been deleted successfully.');
+
+                } else {
+                    throw new Error(data.error || 'Deletion failed');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showErrorMessage('Error!', 'An error occurred during deletion: ' + error.message);
+            });
+    }
+
+    // Confirm update item with SweetAlert
+    function updateItem() {
+        const form = document.getElementById('editItemForm');
+        const formData = new FormData(form);
+
+        // DEBUG: Check karein form data sahi aa raha hai ya nahi
+        console.log("=== DEBUG: Form Data ===");
+        for (let [key, value] of formData.entries()) {
+            console.log(key + ": " + value);
+        }
+
+        // Validate form data
+        const lineNumber = form.querySelector('#line_number').value;
+        const status = form.querySelector('#edit-status').value;
+
+        console.log("Status selected:", status);
+
+        if (!lineNumber || !status) {
+            showErrorMessage('Error!', 'Please fill all required fields.');
+            return;
+        }
+
+        fetch("{% url 'update_receipt_item' %}", {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": csrftoken
+            },
+            body: formData
+        })
+            .then(response => {
+                console.log("Response status:", response.status);
+                if (!response.ok) {
+                    throw new Error('Network response was not ok: ' + response.status);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("Response data:", data);
+                if (data.success) {
+                    // Show success message
+                    showSuccessMessage('Updated!', 'Item has been updated successfully.');
+
+                    // Close modal and refresh after delay
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('editItemModal'));
+                    if (modal) modal.hide();
+
+                    // Refresh page after 1 second
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    console.error("Update failed:", data.error);
+                    showErrorMessage('Error!', data.error || 'Update failed');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showErrorMessage('Error!', 'An error occurred during update: ' + error.message);
+            });
+    }
+
+    // Delete multiple items
+    function deleteMultipleItems() {
+        const selectedIds = Array.from(document.querySelectorAll('.item-row-checkbox:checked'))
+            .map(cb => parseInt(cb.value))
+            .filter(id => !isNaN(id));
+
+        if (selectedIds.length === 0) {
+            showErrorMessage('Warning!', 'Please select at least one item to delete.');
+            return;
+        }
+
+        showConfirmation(
+            'Are you sure?',
+            `You are about to delete ${selectedIds.length} item(s). This action cannot be undone!`,
+            'Yes, delete them!'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                deleteMultipleItemsProcess(selectedIds);
+            }
+        });
+    }
+
+    // Process multiple delete
+    function deleteMultipleItemsProcess(selectedIds) {
+        fetch('/receipt-item/delete-multiple/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ ids: selectedIds })
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.success) {
+                    // Remove selected rows
+                    selectedIds.forEach(id => {
+                        const row = document.getElementById(`item-row-${id}`);
+                        if (row) row.remove();
+                    });
+
+                    // Update arrays
+                    allItems = allItems.filter(row => {
+                        const rowId = parseInt(row.id.replace('item-row-', ''));
+                        return !selectedIds.includes(rowId);
+                    });
+                    filteredItems = filteredItems.filter(row => {
+                        const rowId = parseInt(row.id.replace('item-row-', ''));
+                        return !selectedIds.includes(rowId);
+                    });
+
+                    // Update pagination
+                    setupItemsPagination();
+                    showItemsPage(currentItemPage);
+
+                    // Reset select all checkbox
+                    document.getElementById('checkAllItems').checked = false;
+                    document.getElementById('checkAllItems').indeterminate = false;
+
+                    // Show success message
+                    showSuccessMessage('Deleted!', `${selectedIds.length} item(s) have been deleted successfully.`);
+                } else {
+                    throw new Error(data.error || 'Deletion failed');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showErrorMessage('Error!', 'An error occurred during deletion: ' + error.message);
+            });
+    }
+</script>
+<style>
+    .page-item.active .page-link {
+        background-color: #405189;
+        border-color: #405189;
+    }
+
+    .page-link {
+        color: #405189;
+    }
+
+    .page-link:hover {
+        color: #405189;
+    }
+
+    .sort {
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .sort:hover {
+        background-color: #f8f9fa;
+    }
+
+    .noresult {
+        display: none;
+        padding: 2rem 0;
+    }
+
+    /* SweetAlert custom styles */
+    .swal2-popup {
+        border-radius: 10px !important;
+    }
+
+    .swal2-title {
+        font-size: 1.5rem !important;
+        font-weight: 600 !important;
+    }
+
+    .swal2-html-container {
+        font-size: 1rem !important;
+    }
+</style>
+{% endblock %}

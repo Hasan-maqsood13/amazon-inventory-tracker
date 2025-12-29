@@ -1,0 +1,620 @@
+{% extends 'AB_base.html' %}
+{% block title %} All Matches {% endblock %}
+{% block content %}
+<div class="page-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">All Matched Items</h4>
+                    </div>
+                    <div class="card-body">
+                        <div id="matchList">
+                            <div class="row g-4 mb-3">
+                                <div class="col-sm-auto">
+                                    <div>
+                                        <button class="btn btn-soft-danger" onclick="deleteMultipleMatches()">
+                                            <i class="ri-delete-bin-2-line"></i> Delete Selected
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-sm">
+                                    <div class="d-flex justify-content-sm-end">
+                                        <div class="search-box ms-2">
+                                            <input type="text" class="form-control search" id="matchSearchInput" placeholder="Search...">
+                                            <i class="ri-search-line search-icon"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive table-card mt-3 mb-1">
+                                <table class="table align-middle table-nowrap" id="matchTable">
+                                    <thead class="table-light text-center">
+                                        <tr>
+                                            <th scope="col" style="width: 50px;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="checkAllMatches" onclick="toggleSelectAllMatches(this)">
+                                                </div>
+                                            </th>
+                                            <th>ID</th>
+                                            <th>Sticker Data</th>
+                                            <th>Receipt Item</th>
+                                            <th>SKU</th>
+                                            <th>Matched At</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="list form-check-all text-center" id="matchTableBody">
+                                        {% for match in matches %}
+                                        <tr id="match-row-{{ match.id }}" class="match-row">
+                                            <th scope="row">
+                                                <div class="form-check">
+                                                    <input class="form-check-input match-row-checkbox" type="checkbox"
+                                                           name="chk_child" value="{{ match.id }}">
+                                                </div>
+                                            </th>
+                                            <td class="id" style="color: #868585;">{{ forloop.counter }}</td>
+                                            <td class="sticker_data">
+                                                <strong>{{ match.sticker_data.original_filename }}</strong>
+                                                <br>
+                                                
+                                            </td>
+                                            <td class="receipt_item">
+                                                <strong>{{ match.receipt_item.product_name|default:"N/A" }}</strong>
+                                                <br>
+                                                
+                                            </td>
+                                            <td class="sku">
+                                                <code class="bg-light p-1 rounded">{{ match.SKU|default:"N/A" }}</code>
+                                            </td>
+                                            <td class="matched_at">{{ match.matched_at|date:"d M, Y H:i" }}</td>
+                                            
+                                            <td>
+                                                <div class="d-flex gap-2 justify-content-center">
+                                                    <!-- Sticker Details Button -->
+                                                    <button class="btn btn-sm btn-info"
+                                                        onclick="viewStickerDetails('{{ match.sticker_data.id }}', '{{ match.sticker_data.original_filename }}', '{{ match.sticker_data.barcode|default:"N/A" }}')">
+                                                        <i class="ri-file-text-line"></i> Sticker
+                                                    </button>
+                                                   
+                                                    <!-- Receipt Details Button -->
+                                                    <button class="btn btn-sm btn-success"
+                                                        onclick="viewReceiptDetails('{{ match.receipt_item.id }}', '{{ match.receipt_item.product_name|default:"N/A" }}', '{{ match.receipt_item.sku|default:"N/A" }}', '{{ match.receipt_item.quantity|default:"1" }}', '{{ match.receipt_item.total_price|default:"0.00" }}')">
+                                                        <i class="ri-receipt-line"></i> Receipt
+                                                    </button>
+                                                   
+                                                    
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                <div id="matchNoResult" class="noresult" style="display: none">
+                                    <div class="text-center">
+                                        <lord-icon src="https://cdn.lordicon.com/msoeawqm.json" trigger="loop"
+                                            colors="primary:#121331,secondary:#08a88a"
+                                            style="width:75px;height:75px"></lord-icon>
+                                        <h5 class="mt-2">Sorry! No Result Found</h5>
+                                        <p class="text-muted mb-0">We've searched but did not find any matches.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Pagination -->
+                            <div class="d-flex justify-content-end mt-3">
+                                <nav aria-label="Page navigation">
+                                    <ul class="pagination mb-0" id="matchPagination">
+                                        <!-- Pagination will be generated by JavaScript -->
+                                    </ul>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global variables for matches
+    let currentMatchPage = 1;
+    const matchesPerPage = 10;
+    let allMatches = [];
+    let filteredMatches = [];
+    let currentMatchId = null;
+    let matchSortColumn = null;
+    let matchSortDirection = 'asc';
+    
+    // CSRF Token Function
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+    
+    // Initialize when DOM is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get all matches from table
+        const rows = document.querySelectorAll('#matchTableBody .match-row');
+        allMatches = Array.from(rows);
+       
+        // Store original data in each row
+        allMatches.forEach((row, index) => {
+            const cells = row.querySelectorAll('td');
+            const idCell = row.querySelector('.id');
+            const stickerDataCell = row.querySelector('.sticker_data');
+            const receiptItemCell = row.querySelector('.receipt_item');
+            const matchedAtCell = row.querySelector('.matched_at');
+            const skuCell = row.querySelector('.sku');
+            
+            row.dataset.index = index;
+            row.dataset.id = idCell ? idCell.textContent.trim() : '';
+            row.dataset.stickerData = stickerDataCell ? stickerDataCell.textContent.trim() : '';
+            row.dataset.receiptItem = receiptItemCell ? receiptItemCell.textContent.trim() : '';
+            row.dataset.matchedAt = matchedAtCell ? matchedAtCell.textContent.trim() : '';
+            row.dataset.sku = skuCell ? skuCell.textContent.trim() : '';
+        });
+        
+        filteredMatches = [...allMatches];
+       
+        // Initialize pagination
+        setupMatchesPagination();
+        showMatchesPage(1);
+       
+        // Setup search
+        document.getElementById('matchSearchInput').addEventListener('input', function(e) {
+            filterMatchesTable(e.target.value);
+        });
+       
+        // Setup checkbox events
+        document.getElementById('checkAllMatches').addEventListener('change', function() {
+            toggleSelectAllMatches(this);
+        });
+       
+        // Add event listeners to individual checkboxes
+        document.querySelectorAll('.match-row-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                updateSelectAllMatchesCheckbox();
+            });
+        });
+    });
+    
+    // Filter matches table based on search input
+    function filterMatchesTable(searchTerm) {
+        searchTerm = searchTerm.toLowerCase();
+       
+        if (!searchTerm) {
+            filteredMatches = [...allMatches];
+        } else {
+            filteredMatches = allMatches.filter(row => {
+                return (
+                    row.dataset.id.toLowerCase().includes(searchTerm) ||
+                    row.dataset.stickerData.toLowerCase().includes(searchTerm) ||
+                    row.dataset.receiptItem.toLowerCase().includes(searchTerm) ||
+                    row.dataset.matchedAt.toLowerCase().includes(searchTerm) ||
+                    row.dataset.sku.toLowerCase().includes(searchTerm)
+                );
+            });
+        }
+       
+        // Show/hide no result message
+        const noResultDiv = document.getElementById('matchNoResult');
+        if (filteredMatches.length === 0) {
+            noResultDiv.style.display = 'block';
+        } else {
+            noResultDiv.style.display = 'none';
+        }
+       
+        // Reset to first page
+        currentMatchPage = 1;
+        setupMatchesPagination();
+        showMatchesPage(currentMatchPage);
+    }
+    
+    // Sort matches table
+    function sortMatchesTable(columnIndex) {
+        if (matchSortColumn === columnIndex) {
+            matchSortDirection = matchSortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            matchSortColumn = columnIndex;
+            matchSortDirection = 'asc';
+        }
+       
+        filteredMatches.sort((a, b) => {
+            let aValue, bValue;
+           
+            switch(columnIndex) {
+                case 2: // Sticker Data
+                    aValue = a.dataset.stickerData.toLowerCase();
+                    bValue = b.dataset.stickerData.toLowerCase();
+                    break;
+                case 3: // Receipt Item
+                    aValue = a.dataset.receiptItem.toLowerCase();
+                    bValue = b.dataset.receiptItem.toLowerCase();
+                    break;
+                case 4: // Matched At
+                    aValue = new Date(a.dataset.matchedAt);
+                    bValue = new Date(b.dataset.matchedAt);
+                    break;
+                case 5: // SKU
+                    aValue = a.dataset.sku.toLowerCase();
+                    bValue = b.dataset.sku.toLowerCase();
+                    break;
+                default:
+                    return 0;
+            }
+           
+            if (aValue < bValue) return matchSortDirection === 'asc' ? -1 : 1;
+            if (aValue > bValue) return matchSortDirection === 'asc' ? 1 : -1;
+            return 0;
+        });
+       
+        showMatchesPage(currentMatchPage);
+    }
+    
+    // Setup matches pagination
+    function setupMatchesPagination() {
+        const totalPages = Math.ceil(filteredMatches.length / matchesPerPage);
+        const paginationDiv = document.getElementById('matchPagination');
+        paginationDiv.innerHTML = '';
+       
+        if (totalPages <= 1) return;
+       
+        // Previous button
+        const prevLi = document.createElement('li');
+        prevLi.className = `page-item ${currentMatchPage === 1 ? 'disabled' : ''}`;
+        prevLi.innerHTML = `<a class="page-link" href="javascript:void(0);" onclick="changeMatchesPage(${currentMatchPage - 1})">Previous</a>`;
+        paginationDiv.appendChild(prevLi);
+       
+        // Page numbers
+        for (let i = 1; i <= totalPages; i++) {
+            const li = document.createElement('li');
+            li.className = `page-item ${i === currentMatchPage ? 'active' : ''}`;
+            li.innerHTML = `<a class="page-link" href="javascript:void(0);" onclick="changeMatchesPage(${i})">${i}</a>`;
+            paginationDiv.appendChild(li);
+        }
+       
+        // Next button
+        const nextLi = document.createElement('li');
+        nextLi.className = `page-item ${currentMatchPage === totalPages ? 'disabled' : ''}`;
+        nextLi.innerHTML = `<a class="page-link" href="javascript:void(0);" onclick="changeMatchesPage(${currentMatchPage + 1})">Next</a>`;
+        paginationDiv.appendChild(nextLi);
+    }
+    
+    // Change matches page
+    function changeMatchesPage(page) {
+        if (page < 1 || page > Math.ceil(filteredMatches.length / matchesPerPage)) return;
+        currentMatchPage = page;
+        showMatchesPage(page);
+        setupMatchesPagination();
+    }
+    
+    // Show specific matches page
+    function showMatchesPage(page) {
+        const start = (page - 1) * matchesPerPage;
+        const end = start + matchesPerPage;
+        
+        // First hide all rows
+        allMatches.forEach(row => {
+            row.style.display = 'none';
+        });
+        
+        // Show only rows for current page from filteredMatches
+        const pageRows = filteredMatches.slice(start, end);
+        pageRows.forEach(row => {
+            row.style.display = '';
+        });
+        
+        // Also show no result message if no rows
+        const noResultDiv = document.getElementById('matchNoResult');
+        if (filteredMatches.length === 0) {
+            noResultDiv.style.display = 'block';
+        } else {
+            noResultDiv.style.display = 'none';
+        }
+    }
+    
+    // Toggle select all matches checkboxes
+    function toggleSelectAllMatches(source) {
+        const checkboxes = document.querySelectorAll('.match-row-checkbox');
+        const visibleRows = filteredMatches.slice((currentMatchPage - 1) * matchesPerPage, currentMatchPage * matchesPerPage);
+        
+        // Get IDs of visible rows
+        const visibleIds = visibleRows.map(row => {
+            const checkbox = row.querySelector('.match-row-checkbox');
+            return checkbox ? checkbox.value : null;
+        }).filter(id => id !== null);
+        
+        // Toggle only visible checkboxes
+        checkboxes.forEach(checkbox => {
+            if (visibleIds.includes(checkbox.value)) {
+                checkbox.checked = source.checked;
+            }
+        });
+    }
+    
+    // Update select all matches checkbox
+    function updateSelectAllMatchesCheckbox() {
+        const visibleRows = filteredMatches.slice((currentMatchPage - 1) * matchesPerPage, currentMatchPage * matchesPerPage);
+        const visibleCheckboxes = visibleRows.map(row => row.querySelector('.match-row-checkbox')).filter(cb => cb);
+        
+        if (visibleCheckboxes.length === 0) return;
+        
+        const allChecked = visibleCheckboxes.every(cb => cb.checked);
+        const someChecked = visibleCheckboxes.some(cb => cb.checked);
+       
+        const selectAllCheckbox = document.getElementById('checkAllMatches');
+        selectAllCheckbox.checked = allChecked;
+        selectAllCheckbox.indeterminate = someChecked && !allChecked;
+    }
+    
+    // Universal SweetAlert confirmation function
+    function showConfirmation(title, text, confirmText, cancelText = 'Cancel') {
+        return Swal.fire({
+            title: title,
+            text: text,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: confirmText,
+            cancelButtonText: cancelText,
+            width: 500,
+            padding: '2em',
+            customClass: {
+                confirmButton: 'btn btn-primary',
+                cancelButton: 'btn btn-danger'
+            },
+            buttonsStyling: false
+        });
+    }
+    
+    // Universal success message function
+    function showSuccessMessage(title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'success',
+            confirmButtonColor: '#3085d6',
+            confirmButtonText: 'OK',
+            timer: 3000,
+            timerProgressBar: true
+        });
+    }
+    
+    // Universal error message function
+    function showErrorMessage(title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'error',
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'OK'
+        });
+    }
+    
+    // Show sticker details in popup
+    function viewStickerDetails(stickerId, filename, barcode) {
+        Swal.fire({
+            title: 'Sticker Details',
+            html: `<div class="text-start">
+                <p><strong>ID:</strong> <code>${stickerId}</code></p>
+                <p><strong>Filename:</strong> ${filename}</p>
+                <p><strong>Barcode:</strong> ${barcode}</p>
+                <div class="mt-3">
+                    <a href="/sticker-data/details/${stickerId}/" target="_blank" class="btn btn-sm btn-info">
+                        <i class="ri-external-link-line"></i> View Full Details
+                    </a>
+                </div>
+            </div>`,
+            icon: 'info',
+            confirmButtonText: 'Close',
+            width: 500
+        });
+    }
+    
+    // Show receipt item details in popup
+    function viewReceiptDetails(receiptId, productName, sku, quantity, totalPrice) {
+        Swal.fire({
+            title: 'Receipt Item Details',
+            html: `<div class="text-start">
+                <p><strong>ID:</strong> <code>${receiptId}</code></p>
+                <p><strong>Product Name:</strong> ${productName}</p>
+                <p><strong>SKU:</strong> ${sku}</p>
+                <p><strong>Quantity:</strong> ${quantity}</p>
+                <p><strong>Total Price:</strong> $${totalPrice}</p>
+                <div class="mt-3">
+                    <a href="/item/details/${receiptId}/" target="_blank" class="btn btn-sm btn-success">
+                        <i class="ri-external-link-line"></i> View Full Details
+                    </a>
+                </div>
+            </div>`,
+            icon: 'info',
+            confirmButtonText: 'Close',
+            width: 500
+        });
+    }
+    
+    // Show delete confirmation for single match
+    function showDeleteMatchConfirmation(matchId) {
+        showConfirmation(
+            'Are you sure?',
+            'You won\'t be able to revert this!',
+            'Yes, delete it!'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                deleteSingleMatch(matchId);
+            }
+        });
+    }
+    
+    // Delete single match
+    function deleteSingleMatch(matchId) {
+        if (!matchId) return;
+       
+        fetch(`{% url 'delete_match' 0 %}`.replace('0', matchId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                // Remove row from table
+                const row = document.getElementById(`match-row-${matchId}`);
+                if (row) {
+                    row.remove();
+                    // Update arrays
+                    allMatches = allMatches.filter(r => r.id !== `match-row-${matchId}`);
+                    filteredMatches = filteredMatches.filter(r => r.id !== `match-row-${matchId}`);
+                   
+                    // Update pagination
+                    setupMatchesPagination();
+                    showMatchesPage(currentMatchPage);
+                }
+               
+                showSuccessMessage('Deleted!', 'Match has been deleted successfully.');
+               
+            } else {
+                showErrorMessage('Error!', data.message || 'Deletion failed');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorMessage('Error!', 'An error occurred during deletion.');
+        });
+    }
+    
+    // Delete multiple matches
+    function deleteMultipleMatches() {
+        const selectedIds = Array.from(document.querySelectorAll('.match-row-checkbox:checked'))
+            .map(cb => parseInt(cb.value))
+            .filter(id => !isNaN(id));
+       
+        if (selectedIds.length === 0) {
+            showErrorMessage('Warning!', 'Please select at least one match to delete.');
+            return;
+        }
+       
+        showConfirmation(
+            'Are you sure?',
+            `You are about to delete ${selectedIds.length} match(es). This action cannot be undone!`,
+            'Yes, delete them!'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                deleteMultipleMatchesProcess(selectedIds);
+            }
+        });
+    }
+    
+    // Process multiple delete
+    function deleteMultipleMatchesProcess(selectedIds) {
+        fetch(`{% url 'delete_multiple_matches' %}`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ ids: selectedIds })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                // Remove selected rows
+                selectedIds.forEach(id => {
+                    const row = document.getElementById(`match-row-${id}`);
+                    if (row) row.remove();
+                });
+               
+                // Update arrays
+                allMatches = allMatches.filter(row => {
+                    const rowId = parseInt(row.id.replace('match-row-', ''));
+                    return !selectedIds.includes(rowId);
+                });
+                filteredMatches = filteredMatches.filter(row => {
+                    const rowId = parseInt(row.id.replace('match-row-', ''));
+                    return !selectedIds.includes(rowId);
+                });
+               
+                // Update pagination
+                setupMatchesPagination();
+                showMatchesPage(currentMatchPage);
+               
+                // Reset select all checkbox
+                document.getElementById('checkAllMatches').checked = false;
+                document.getElementById('checkAllMatches').indeterminate = false;
+               
+                showSuccessMessage('Deleted!', `${selectedIds.length} match(es) have been deleted successfully.`);
+            } else {
+                showErrorMessage('Error!', data.message || 'Deletion failed');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showErrorMessage('Error!', 'An error occurred during deletion.');
+        });
+    }
+</script>
+<style>
+    .page-item.active .page-link {
+        background-color: #405189;
+        border-color: #405189;
+    }
+   
+    .page-link {
+        color: #405189;
+    }
+   
+    .page-link:hover {
+        color: #405189;
+    }
+   
+    .sort {
+        cursor: pointer;
+        user-select: none;
+    }
+   
+    .sort:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .noresult {
+        display: none;
+        padding: 2rem 0;
+    }
+    
+    code.bg-light {
+        font-family: monospace;
+        font-size: 0.85rem;
+        color: #d63384;
+    }
+    
+    /* SweetAlert custom styles */
+    .swal2-popup {
+        border-radius: 10px !important;
+    }
+    
+    .swal2-title {
+        font-size: 1.5rem !important;
+        font-weight: 600 !important;
+    }
+    
+    .swal2-html-container {
+        font-size: 1rem !important;
+    }
+</style>
+{% endblock %}

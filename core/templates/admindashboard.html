@@ -1,0 +1,642 @@
+{% extends 'AB_base.html' %}
+{% load static %}
+{% block title %} Upload-Section - Amazon Inventory Manager {% endblock %}
+{% block content %}
+<div class="page-content">
+    <div class="container-fluid">
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h1 class="display-5 fw-bolder text-dark mb-1">
+                            🚀 Scan. Match. <span class="text-primary">Scale.</span>
+                        </h1>
+                        <p class="text-muted fs-16 lead">
+                            Upload receipts & product stickers to automatically track your Amazon inventory
+                        </p>
+                    </div>
+                    <div class="d-none d-sm-block">
+                        <button class="btn btn-outline-dark btn-lg rounded-pill" type="button" data-bs-toggle="modal"
+                            data-bs-target="#guidelinesModal">
+                            <i class="ri-lightbulb-flash-line align-bottom me-1"></i> Best Practices
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-xl-6">
+                <div class="card card-animate border-0 shadow-lg h-100" style="transition: all 0.3s ease;">
+                    <div class="card-header bg-primary text-white border-0 rounded-top-3 p-3">
+                        <div class="d-flex align-items-center">
+                            <i class="ri-file-list-3-line fs-24 me-2"></i>
+                            <h4 class="mb-0 fw-bold text-white">Receipt & Invoice Upload</h4>
+                            <span class="badge bg-light text-primary ms-auto fs-12 py-1 px-2">JPG | PNG | PDF
+                                Only</span>
+                        </div>
+                    </div>
+                    <div class="card-body text-center p-5">
+                        <form action="#" class="dropzone" id="receiptDropzone" style="min-height: 250px;">
+                            <div
+                                class="dz-message needsclick border-2 border-dashed rounded-3 p-5 mb-4 upload-zone-primary">
+                                <i class="ri-file-upload-line fs-56 text-primary mb-3 bounce animated"></i>
+                                <h4 class="fw-bold text-primary">Drag & Drop Receipts Here</h4>
+                                <p class="text-muted mb-0 fs-15">or click to manually select files</p>
+                            </div>
+                        </form>
+                        <!-- Receipt -->
+                        <input type="file" id="receiptFileInput" accept=".jpg,.jpeg,.png,.pdf" style="display: none;">
+                        <!-- File Preview List -->
+                        <div id="receiptFilePreview" class="mt-3 text-start border rounded p-3 bg-light"
+                            style="max-height: 200px; overflow-y: auto; display: none;">
+                            <h6 class="fw-bold text-dark mb-2">Selected Files:</h6>
+                            <ul id="receiptFileList" class="list-unstyled mb-0"></ul>
+                        </div>
+                        <div class="d-grid mt-4">
+                            <button type="button" class="btn btn-primary btn-hover rounded-pill btn-lg"
+                                id="receiptUploadBtn">
+                                <i class="ri-wallet-line align-bottom me-1"></i> Upload Purchase Receipts
+                            </button>
+                        </div>
+                        <small class="d-block text-muted mt-3">
+                            <i class="ri-lock-line me-1"></i> Securely upload up to 10MB per batch. Multiple files
+                            allowed. PDF for multi-page documents.
+                        </small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-6">
+                <div class="card card-animate border-0 shadow-lg h-100" style="transition: all 0.3s ease;">
+                    <div class="card-header bg-success text-white border-0 rounded-top-3 p-3">
+                        <div class="d-flex align-items-center">
+                            <i class="ri-barcode-box-line fs-24 me-2"></i>
+                            <h4 class="mb-0 fw-bold text-white">Product Sticker (FNSKU) Upload</h4>
+                            <span class="badge bg-light text-success ms-auto fs-12 py-1 px-2">JPG | PNG Only</span>
+                        </div>
+                    </div>
+                    <div class="card-body text-center p-5">
+                        <form action="#" class="dropzone" id="stickerDropzone" style="min-height: 250px;">
+                            <div
+                                class="dz-message needsclick border-2 border-dashed rounded-3 p-5 mb-4 upload-zone-success">
+                                <i class="ri-focus-3-line fs-56 text-success mb-3 bounce animated"></i>
+                                <h4 class="fw-bold text-success">Drag & Drop Sticker Photos Here</h4>
+                                <p class="text-muted mb-0 fs-15">High-quality images for accurate barcode scanning</p>
+                            </div>
+                        </form>
+                        <input type="file" id="stickerFileInput" multiple accept=".jpg,.jpeg,.png"
+                            style="display: none;">
+                        <!-- File Preview List -->
+                        <div id="stickerFilePreview" class="mt-3 text-start border rounded p-3 bg-light"
+                            style="max-height: 200px; overflow-y: auto; display: none;">
+                            <h6 class="fw-bold text-dark mb-2">Selected Files:</h6>
+                            <ul id="stickerFileList" class="list-unstyled mb-0"></ul>
+                        </div>
+                        <div class="d-grid mt-4">
+                            <button type="button" class="btn btn-success btn-hover rounded-pill btn-lg"
+                                id="stickerUploadBtn">
+                                <i class="ri-sticky-note-line align-bottom me-1"></i> Upload Stickers
+                            </button>
+                        </div>
+                        <small class="d-block text-muted mt-3">
+                            <i class="ri-image-line me-1"></i> For faster & more accurate results, use clear,
+                            non-blurry, de-noised, close-up photos. It will still work without, but quality helps!
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card border-0 shadow-lg overflow-hidden rounded-4 text-white position-relative" style="background: linear-gradient(120deg, #012c5b 0%, #1e317a 20%, #51ce6e 100%);
+                          min-height: 120px;
+                          backdrop-filter: blur(10px);">
+                    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10"
+                        style="background: url('https://www.transparenttextures.com/patterns/cubes.png');"></div>
+                    <div class="card-body p-4 position-relative z-index-2">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="flex-grow-1 pe-3">
+                                <h4 class="mb-2 fw-bold fs-20 text-white drop-shadow">
+                                    <i class="ri-magic-line me-2 animate-pulse"></i>
+                                    AI-Powered Processing Active
+                                </h4>
+                                <p class="mb-0 fs-15 opacity-95">
+                                    Files will be automatically processed using advanced OCR technology. We will notify
+                                    you when your inventory matching is complete and ready for review.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="guidelinesModal" tabindex="-1" aria-labelledby="guidelinesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white p-4"  style="background: linear-gradient(120deg, #012c5b 0%, #1e317a 20%, #51ce6e 100%);">
+                <h5 class="modal-title text-light" id="guidelinesModalLabel"><i class="ri-lightbulb-flash-line me-2"></i> Upload
+                    Best Practices</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                    aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted mb-4">
+                    Follow these guidelines to ensure accurate data extraction, faster processing, and correct SKU/FNSKU
+                    matching within the Amazon Inventory Tracking System.
+                </p>
+
+                <h6 class="text-primary fw-bold mb-3">🧾 Receipts & Supplier Invoices</h6>
+                <ul class="mb-4">
+                    <li>
+                        <strong>Document Clarity:</strong> Upload flat, high-resolution scans or photos. Text, prices,
+                        quantities, and dates must be clearly readable.
+                    </li>
+                    <li>
+                        <strong>Complete Coverage:</strong> Ensure the full page is visible, including supplier name,
+                        invoice/receipt number, purchase date, and complete item list.
+                    </li>
+                    <li>
+                        <strong>Preferred Formats:</strong> Use PDF for multi-page receipts or invoices. JPG/PNG is
+                        acceptable
+                        for single-page documents.
+                    </li>
+                    <li>
+                        <strong>File Limits:</strong> Maximum 10MB per upload batch. Multiple files can be uploaded
+                        together.
+                    </li>
+                    <li>
+                        <strong>No Edits or Cropping:</strong> Avoid excessive cropping, filters, or annotations that
+                        may
+                        interfere with automated data extraction.
+                    </li>
+                </ul>
+
+                <hr>
+
+                <h6 class="text-success fw-bold mb-3">🏷️ Product Stickers (FNSKU / Barcode Labels)</h6>
+                <ul>
+                    <li>
+                        <strong>Close-up Focus:</strong> Capture a tight, centered image of the FNSKU or barcode. The
+                        code
+                        should occupy most of the frame.
+                    </li>
+                    <li>
+                        <strong>Lighting & Quality:</strong> Ensure proper lighting with no glare, shadows, or
+                        reflections.
+                        Images must be sharp and non-blurry.
+                    </li>
+                    <li>
+                        <strong>One Sticker per Image:</strong> Upload a single sticker per file for accurate barcode
+                        recognition and correct SKU matching.
+                    </li>
+                    <li>
+                        <strong>Original Images Only:</strong> Do not upload screenshots, edited images, or low-quality
+                        compressed files.
+                    </li>
+                    <li>
+                        <strong>Accuracy Impact:</strong> Clear, high-quality sticker images significantly improve FNSKU
+                        detection and inventory matching accuracy.
+                    </li>
+                </ul>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-soft-secondary" data-bs-dismiss="modal">Got It!</button>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    /* Custom Shadow/Hover Effect */
+    .card-animate:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    /* Custom Dropzone Styling */
+    .dropzone {
+        border: none !important;
+        /* Remove default border, use custom below */
+        padding: 0 !important;
+        background: transparent !important;
+    }
+
+    .upload-zone-primary {
+        border: 2px dashed #4b9eff !important;
+        /* Primary color dashed border */
+        background: #f8faff !important;
+        /* Light blue background */
+        transition: all 0.3s ease;
+    }
+
+    .upload-zone-success {
+        border: 2px dashed #28a745 !important;
+        /* Success color dashed border */
+        background: #f1fdf6 !important;
+        /* Light green background */
+        transition: all 0.3s ease;
+    }
+
+    /* Hover effect on dropzone for visual feedback */
+    .upload-zone-primary:hover {
+        background-color: #e8f0fe !important;
+    }
+
+    .upload-zone-success:hover {
+        background-color: #e8fdf5 !important;
+    }
+
+    /* Icon Animation (using a simple keyframe) */
+    @keyframes bounce {
+
+        0%,
+        20%,
+        50%,
+        80%,
+        100% {
+            transform: translateY(0);
+        }
+
+        40% {
+            transform: translateY(-10px);
+        }
+
+        60% {
+            transform: translateY(-5px);
+        }
+    }
+
+    .bounce.animated {
+        animation: bounce 2s infinite;
+    }
+
+    /* Button Hover State */
+    .btn-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Processing Alert Enhancements */
+    .bg-gradient-info {
+        background: linear-gradient(135deg, #17a2b8, #20c997) !important;
+    }
+
+    .animate-pulse {
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            opacity: 0.75;
+        }
+
+        50% {
+            opacity: 1;
+        }
+
+        100% {
+            opacity: 0.75;
+        }
+    }
+</style>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // --------------------------
+        // 📌 File Preview Helper
+        // --------------------------
+        function displayFiles(files, listId, previewId) {
+            const fileList = document.getElementById(listId);
+            fileList.innerHTML = '';
+            Array.from(files).forEach((file, index) => {
+                const li = document.createElement('li');
+                li.className = 'd-flex align-items-center justify-content-between mb-2';
+                li.innerHTML = `
+                <span><i class="ri-file-line me-2 text-muted"></i> ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+                <button type="button" class="btn btn-sm btn-danger rounded-circle" onclick="removeFile(${index}, '${listId}')"><i class="ri-close-line"></i></button>
+            `;
+                fileList.appendChild(li);
+            });
+            document.getElementById(previewId).style.display =
+                fileList.children.length > 0 ? 'block' : 'none';
+        }
+
+        // --------------------------
+        // 📌 Remove File
+        // --------------------------
+        window.removeFile = function (index, listId) {
+            const inputId = listId === 'receiptFileList'
+                ? 'receiptFileInput'
+                : 'stickerFileInput';
+            const input = document.getElementById(inputId);
+            const dt = new DataTransfer();
+            Array.from(input.files).forEach((file, i) => {
+                if (i !== index) dt.items.add(file);
+            });
+            input.files = dt.files;
+            displayFiles(dt.files, listId, listId.replace("List", "Preview"));
+        };
+
+        // --------------------------
+        // 📌 Handle Drag/Drop & File Select
+        // --------------------------
+        function handleFiles(files, inputId, listId, previewId) {
+            const input = document.getElementById(inputId);
+            const dt = new DataTransfer();
+            Array.from(input.files).forEach(file => dt.items.add(file));
+            Array.from(files).forEach(file => dt.items.add(file));
+            input.files = dt.files;
+            displayFiles(dt.files, listId, previewId);
+        }
+
+        // --------------------------
+        // 📌 Upload Function - IMPROVED VERSION
+        // --------------------------
+        function uploadWithFeedback(inputId, url, type) {
+            const input = document.getElementById(inputId);
+
+            if (input.files.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Oops!',
+                    text: 'Please select at least one file',
+                    showConfirmButton: false,
+                    timer: 2000
+                });
+                return;
+            }
+
+            const files = Array.from(input.files);
+            const totalSizeMB = files.reduce((a, f) => a + f.size, 0) / (1024 * 1024);
+
+            // Time calculation improve karein
+            const estimatedSeconds = Math.max(3, Math.ceil(totalSizeMB * 1.5));
+            const phaseDurationMs = Math.floor((estimatedSeconds * 1000) / 4);
+
+            let phases = type === 'receipts'
+                ? ['Validating files...', 'Processing images...', 'Reading data...', 'Saving to database...']
+                : ['Validating files...', 'Processing images...', 'Scanning barcodes...', 'Saving to database...'];
+
+            const formData = new FormData();
+            files.forEach(f => formData.append("files", f));
+            formData.append("csrfmiddlewaretoken", "{{ csrf_token }}");
+
+            let phaseIndex = 0;
+            let phaseTimer;
+
+            // Improved SweetAlert with better spinner performance
+            Swal.fire({
+                title: 'Please wait...',
+                html: `<div class="text-center">
+                          <div style="margin-bottom: 20px;">
+                              <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+                                  <span class="visually-hidden">Loading...</span>
+                              </div>
+                          </div>
+                          <h5 id="phase-text">${phases[0]}</h5>
+                          <div class="progress mt-3" style="height: 6px;">
+                              <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                   role="progressbar" style="width: 25%"></div>
+                          </div>
+                       </div>`,
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => {
+                    // Progress bar animation smooth rakhein
+                    const progressBar = document.getElementById('progress-bar');
+
+                    phaseTimer = setInterval(() => {
+                        phaseIndex++;
+
+                        if (phaseIndex < phases.length) {
+                            // Phase text update
+                            document.getElementById('phase-text').textContent = phases[phaseIndex];
+
+                            // Progress bar update (smooth)
+                            const progressWidth = ((phaseIndex + 1) / phases.length) * 100;
+                            progressBar.style.width = `${progressWidth}%`;
+                        }
+
+                        // Last phase tak pahunche to spinner speed maintain karein
+                        if (phaseIndex >= phases.length - 1) {
+                            progressBar.style.width = '100%';
+                        }
+                    }, phaseDurationMs);
+                },
+                willClose: () => {
+                    clearInterval(phaseTimer);
+                }
+            });
+
+            fetch(url, {
+                method: "POST",
+                body: formData
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error(`Server error: ${res.status}`);
+                    return res.json();
+                })
+                .then(data => {
+                    clearInterval(phaseTimer);
+                    Swal.close();
+
+                    let html = '';
+                    let icon = 'success';
+                    let title = 'Upload Complete!';
+
+                    if (data.success) {
+                        if (type === 'receipts') {
+                            html = `<div class="text-start">
+                                <h6 class="mb-3">📊 Upload Summary:</h6>
+                                <div class="alert alert-info mb-3">
+                                    <strong>${data.accepted} accepted | ${data.rejected} rejected</strong>
+                                </div>`;
+
+                            if (data.accepted > 0) {
+                                html += `<div class="mb-3">
+                                    <h6>✅ Accepted Files:</h6>
+                                    <ul class="list-group mb-3">`;
+                                (data.accepted_files || []).forEach(f => html += `<li class="list-group-item list-group-item-success">${f}</li>`);
+                                html += `</ul>`;
+                            }
+
+                            if (data.rejected > 0) {
+                                html += `<div>
+                                    <h6>❌ Rejected Files:</h6>
+                                    <ul class="list-group">`;
+                                (data.rejected_files || []).forEach(r => html += `<li class="list-group-item list-group-item-danger"><strong>${r.file}:</strong> ${r.reason}</li>`);
+                                html += `</ul>`;
+                            }
+                            html += `</div>`;
+                        } else {
+                            html = `<div class="text-start">
+                                <h6 class="mb-3">📊 Upload Summary:</h6>
+                                <div class="alert alert-info mb-3">
+                                    <strong>${data.success_count} successful | ${data.failed_count} failed</strong>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-bordered table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>File</th>
+                                                <th>Status</th>
+                                                <th>Result</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>`;
+                            (data.results || []).forEach(r => {
+                                const statusClass = r.status === 'success' ? 'table-success' :
+                                    r.status === 'failed' ? 'table-danger' : 'table-warning';
+                                html += `<tr class="${statusClass}">
+                                    <td>${r.file}</td>
+                                    <td>
+                                        <span class="badge ${r.status === 'success' ? 'bg-success' :
+                                        r.status === 'failed' ? 'bg-danger' : 'bg-warning'}">
+                                            ${r.status}
+                                        </span>
+                                    </td>
+                                    <td>${r.status === 'success' ? `<code>${r.barcode}</code>` : r.reason}</td>
+                                </tr>`;
+                            });
+                            html += `</tbody></table></div></div>`;
+                        }
+                    } else {
+                        icon = 'error';
+                        title = 'Upload Failed';
+                        html = `<div class="alert alert-danger">${data.message || 'Unknown error occurred'}</div>`;
+                    }
+
+                    // ✅ Ab SweetAlert mein OK button add karein
+                    Swal.fire({
+                        icon: icon,
+                        title: title,
+                        html: html,
+                        width: '700px',
+                        showConfirmButton: true,
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#3085d6',
+                        allowOutsideClick: false,
+                        didClose: () => {
+                            // File input reset karein agar success ho
+                            if (data.success) {
+                                input.value = '';
+                                displayFiles([], inputId.replace("Input", "List"), inputId.replace("Input", "Preview"));
+                            }
+                        }
+                    });
+
+                })
+                .catch(err => {
+                    clearInterval(phaseTimer);
+                    Swal.close();
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        html: `<div class="alert alert-danger">
+                                  <h6>Upload Failed</h6>
+                                  <p>${err.message || 'Network error occurred'}</p>
+                               </div>`,
+                        showConfirmButton: true,
+                        confirmButtonText: 'OK',
+                        confirmButtonColor: '#d33'
+                    });
+                });
+        }
+
+        // --------------------------
+        // 📌 Event Listeners Setup
+        // --------------------------
+
+        // Receipt Upload Button
+        document.getElementById("receiptUploadBtn").onclick = () => {
+            uploadWithFeedback("receiptFileInput", "/receipts/", "receipts");
+        };
+
+        // Sticker Upload Button
+        document.getElementById("stickerUploadBtn").onclick = () => {
+            uploadWithFeedback("stickerFileInput", "/stickers/", "stickers");
+        };
+
+        // --------------------------
+        // Receipt Section
+        // --------------------------
+        const rInput = document.getElementById("receiptFileInput");
+        const rDropzone = document.getElementById("receiptDropzone");
+
+        rDropzone.onclick = () => rInput.click();
+        rInput.addEventListener("change", () => displayFiles(rInput.files, "receiptFileList", "receiptFilePreview"));
+
+        // Drag/drop for receipts
+        rDropzone.addEventListener("dragover", e => e.preventDefault());
+        rDropzone.addEventListener("drop", e => {
+            e.preventDefault();
+            handleFiles(e.dataTransfer.files, "receiptFileInput", "receiptFileList", "receiptFilePreview");
+        });
+
+        // --------------------------
+        // Sticker Section
+        // --------------------------
+        const sInput = document.getElementById("stickerFileInput");
+        const sDropzone = document.getElementById("stickerDropzone");
+
+        sDropzone.onclick = () => sInput.click();
+        sInput.addEventListener("change", () => displayFiles(sInput.files, "stickerFileList", "stickerFilePreview"));
+
+        // Drag/drop for stickers
+        sDropzone.addEventListener("dragover", e => e.preventDefault());
+        sDropzone.addEventListener("drop", e => {
+            e.preventDefault();
+            handleFiles(e.dataTransfer.files, "stickerFileInput", "stickerFileList", "stickerFilePreview");
+        });
+    });
+</script>
+<script>
+    function runCompleteMatching() {
+        Swal.fire({
+            title: 'Running Matching',
+            html: 'Matching ASINs with Receipt Items...<br><small>Please wait</small>',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+
+                fetch('/run-matching/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            Swal.fire({
+                                title: 'Matching Complete!',
+                                html: `
+                            <div class="text-start">
+                                <h6>Results:</h6>
+                                <ul>
+                                    <li>ASIN Matches: ${data.asin_matches}</li>
+                                    <li>Sticker Matches: ${data.sticker_matches}</li>
+                                </ul>
+                                <div class="alert alert-success">
+                                    <i class="ri-check-line"></i> Matching completed successfully!
+                                </div>
+                            </div>
+                        `,
+                                icon: 'success',
+                                confirmButtonText: 'OK'
+                            });
+                        } else {
+                            Swal.fire('Error', data.error || 'Matching failed', 'error');
+                        }
+                    })
+                    .catch(error => {
+                        Swal.fire('Error', 'Something went wrong: ' + error.message, 'error');
+                    });
+            }
+        });
+    }
+</script>
+{% endblock %}

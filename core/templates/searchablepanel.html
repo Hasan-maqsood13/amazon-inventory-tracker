@@ -1,0 +1,834 @@
+{% extends 'AB_base.html' %}
+{% load static %}
+{% block title %} Dashboard - Amazon Inventory Manager {% endblock %}
+{% block content %}
+<div class="page-content">
+    <div class="container-fluid">
+        <!-- Hero Section -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="d-flex align-items-center justify-content-between flex-wrap">
+                    <div>
+                        <h1 class="display-5 fw-bolder text-dark mb-1">
+                            🔍 Search. Track. <span class="text-primary">Manage.</span>
+                        </h1>
+                        <p class="text-muted fs-16 lead">
+                            Welcome back, <strong>{{ user.username }}</strong>! Search across your entire Amazon inventory instantly.
+                        </p>
+                    </div>
+                    <div class="d-none d-sm-block">
+                        <div class="bg-white rounded-4 p-4 shadow-sm border">
+                            <small class="text-muted d-block mb-1">Last Login</small>
+                            <div class="h5 fw-bold text-primary mb-0">
+                                {% if user.last_login %}
+                                {{ user.last_login|date:"M d, Y" }}
+                                {% else %}
+                                First login
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card card-animate border-0 shadow-lg" style="transition: all 0.3s ease;">
+                    <div class="card-header bg-gradient-primary text-white border-0 rounded-top-3 p-4">
+                        <div class="d-flex align-items-center">
+                            <i class="ri-search-2-line fs-24 me-2"></i>
+                            <h4 class="mb-0 fw-bold text-white">Quick Inventory Search</h4>
+                            <span class="badge bg-light text-success ms-auto fs-12 py-1 px-3">Real-time Search</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-5">
+                        <p class="text-muted mb-4 text-center fs-15">
+                            <i class="ri-information-line me-1"></i>
+                            Enter ASIN, SKU, product name, or title to search across all data
+                        </p>
+                        
+                        <div class="search-container">
+                            <div class="input-group search-input-group shadow-lg">
+                                <span class="input-group-text bg-white border-0 ps-4">
+                                    <i class="ri-search-line fs-20 text-primary"></i>
+                                </span>
+                                <input type="text" class="form-control search-input border-0" id="searchInput"
+                                    placeholder="Search ASIN, SKU, product name, title..." aria-label="Search Inventory">
+                                <button class="btn search-btn" id="searchBtn">
+                                    <i class="ri-search-line me-2"></i> Search
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Search Results -->
+                        <div id="searchResults" class="search-results mt-5" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+                                <h5 class="mb-0 fw-bold">
+                                    <i class="ri-file-list-3-line me-2 text-primary"></i>Search Results
+                                </h5>
+                                <button class="btn btn-sm btn-outline-danger rounded-pill" id="clearResults">
+                                    <i class="ri-close-line me-1"></i> Clear
+                                </button>
+                            </div>
+                            <div id="resultsContent" class="results-content"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row g-4 mb-5">
+            <div class="col-md-6 col-xl-3">
+                <div class="card card-animate border-0 shadow-lg h-100" style="transition: all 0.3s ease;">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <div class="avatar-sm rounded-circle bg-primary-subtle">
+                                    <span class="avatar-title bg-primary-subtle text-primary rounded-circle fs-24">
+                                        <i class="ri-file-list-3-line"></i>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="text-muted mb-1 fs-13">Total Receipts</p>
+                                <h3 class="mb-0 fw-bold text-dark">{{ total_receipts }}</h3>
+                                <small class="text-primary">
+                                    <i class="ri-arrow-up-line me-1"></i>All uploaded receipts
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card card-animate border-0 shadow-lg h-100" style="transition: all 0.3s ease;">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <div class="avatar-sm rounded-circle bg-success-subtle">
+                                    <span class="avatar-title bg-success-subtle text-success rounded-circle fs-24">
+                                        <i class="ri-barcode-box-line"></i>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="text-muted mb-1 fs-13">Total Stickers</p>
+                                <h3 class="mb-0 fw-bold text-dark">{{ total_stickers }}</h3>
+                                <small class="text-success">
+                                    <i class="ri-checkbox-circle-line me-1"></i>All processed stickers
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card card-animate border-0 shadow-lg h-100" style="transition: all 0.3s ease;">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <div class="avatar-sm rounded-circle bg-warning-subtle">
+                                    <span class="avatar-title bg-warning-subtle text-warning rounded-circle fs-24">
+                                        <i class="ri-links-line"></i>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="text-muted mb-1 fs-13">Receipt-Sticker Matches</p>
+                                <h3 class="mb-0 fw-bold text-dark">{{ total_matches }}</h3>
+                                <small class="text-warning">
+                                    <i class="ri-link-m me-1"></i>Receipts matched
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-xl-3">
+                <div class="card card-animate border-0 shadow-lg h-100" style="transition: all 0.3s ease;">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start">
+                            <div class="flex-shrink-0 me-3">
+                                <div class="avatar-sm rounded-circle bg-info-subtle">
+                                    <span class="avatar-title bg-info-subtle text-info rounded-circle fs-24">
+                                        <i class="ri-shopping-cart-line"></i>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <p class="text-muted mb-1 fs-13">ASIN Matches</p>
+                                <h3 class="mb-0 fw-bold text-dark">{{ total_matched_with_asins }}</h3>
+                                <small class="text-info">
+                                    <i class="ri-check-double-line me-1"></i>Matched with Amazon
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card card-animate border-0 shadow-lg" style="transition: all 0.3s ease;">
+                    <div class="card-header bg-gradient-primary text-white border-0 rounded-top-3 p-4">
+                        <div class="d-flex align-items-center">
+                            <i class="ri-flashlight-line fs-24 me-2"></i>
+                            <h5 class="mb-0 fw-bold text-white">Quick Actions</h5>
+                        </div>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-3">
+                                <a href="{% url 'dashboard' %}" class="btn btn-lg btn-outline-primary w-100 btn-hover rounded-pill">
+                                    <i class="ri-upload-cloud-line align-bottom me-2"></i>
+                                    Upload Receipts
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{% url 'dashboard' %}" class="btn btn-lg btn-outline-success w-100 btn-hover rounded-pill">
+                                    <i class="ri-image-add-line align-bottom me-2"></i>
+                                    Upload Stickers
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{% url 'all_receipts' %}" class="btn btn-lg btn-outline-info w-100 btn-hover rounded-pill">
+                                    <i class="ri-file-list-line align-bottom me-2"></i>
+                                    View All Receipts
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{% url 'asin_upload_page' %}" class="btn btn-lg btn-outline-warning w-100 btn-hover rounded-pill">
+                                    <i class="ri-amazon-line align-bottom me-2"></i>
+                                    Upload ASINs
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Banner -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card border-0 shadow-lg overflow-hidden rounded-4 text-white position-relative" 
+                    style="background: linear-gradient(90deg, #012c5b 0%, #1e317a 20%, #51ce6e 100%) !important;
+                            min-height: 120px;">
+                    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10"
+                        style="background: url('https://www.transparenttextures.com/patterns/cubes.png');"></div>
+                    <div class="card-body p-4 position-relative z-index-2">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="flex-grow-1 pe-3">
+                                <h4 class="mb-2 fw-bold fs-20 text-white">
+                                    <i class="ri-lightbulb-flash-line me-2 animate-pulse"></i>
+                                    Real-Time Inventory Tracking Active
+                                </h4>
+                                <p class="mb-0 fs-15 opacity-95">
+                                    Your entire inventory is searchable in real-time. Use the search bar above to instantly find any product, SKU, or ASIN across receipts, stickers, and matched records.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Modern Styling */
+    .page-content {
+        background: #f8fafc;
+        min-height: 100vh;
+    }
+
+    .card-animate:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    /* Search Input Styling */
+    .search-input-group {
+        border-radius: 50px;
+        overflow: hidden;
+        background: white;
+        border: 2px solid #e2e8f0;
+        transition: all 0.3s ease;
+    }
+
+    .search-input-group:focus-within {
+        border-color: #667eea;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .search-input {
+        padding: 1.25rem 1rem;
+        font-size: 1.1rem;
+        border: none !important;
+    }
+
+    .search-input:focus {
+        box-shadow: none !important;
+        outline: none;
+    }
+
+    .search-btn {
+        background: linear-gradient(90deg, #2E5585 0%, #225492 20%, #51ce6e 100%);
+        color: white;
+        padding: 0 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .search-btn:hover {
+        background: linear-gradient(90deg, #2E5585 0%, #225492 20%, #51ce6e 100%);
+        transform: scale(1.05);
+        color: white;
+    }
+
+    /* Results Card Styling */
+    .results-content {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .results-content .card {
+        border-left: 4px solid #667eea;
+        transition: all 0.3s ease;
+    }
+
+    .results-content .card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Badge Colors */
+    .badge-matched-asin { 
+        background: linear-gradient(45deg, #10b981, #059669); 
+        color: white; 
+    }
+    .badge-sticker-match { 
+        background: linear-gradient(45deg, #3b82f6, #2563eb); 
+        color: white; 
+    }
+    .badge-receipt { 
+        background: linear-gradient(45deg, #06b6d4, #0891b2); 
+        color: white; 
+    }
+    .badge-asin { 
+        background: linear-gradient(45deg, #f59e0b, #d97706); 
+        color: white; 
+    }
+    .badge-unmatched {
+        background: linear-gradient(45deg, #ef4444, #dc2626); 
+        color: white;
+    }
+
+    /* Button Hover Effect */
+    .btn-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Gradient Backgrounds */
+    .bg-gradient-primary {
+        background: linear-gradient(90deg, #2E5585 0%, #225492 20%, #51ce6e 100%) !important;
+    }
+
+    .bg-gradient-dark {
+        background: linear-gradient(135deg, #1e293b 0%, #334155 100%) !important;
+    }
+
+    /* Animation */
+    .animate-pulse {
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0%, 100% { opacity: 0.75; }
+        50% { opacity: 1; }
+    }
+
+    /* Avatar subtle backgrounds */
+    .bg-primary-subtle { background-color: #dbeafe !important; }
+    .bg-success-subtle { background-color: #d1fae5 !important; }
+    .bg-warning-subtle { background-color: #fef3c7 !important; }
+    .bg-info-subtle { background-color: #dbeafe !important; }
+
+    /* Scrollbar Styling */
+    .results-content::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .results-content::-webkit-scrollbar-track {
+        background: #f1f5f9;
+        border-radius: 10px;
+    }
+
+    .results-content::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 10px;
+    }
+
+    .results-content::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    /* Match status styling */
+    .match-status-badge {
+        font-size: 0.75rem;
+        padding: 0.25em 0.75em;
+    }
+    
+    /* Card action buttons */
+    .card-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+</style>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+$(document).ready(function() {
+    const searchInput = $('#searchInput');
+    const searchBtn = $('#searchBtn');
+    const searchResults = $('#searchResults');
+    const resultsContent = $('#resultsContent');
+    const clearBtn = $('#clearResults');
+
+    // Universal SweetAlert functions
+    function showConfirmation(title, text, confirmText, cancelText = 'Cancel') {
+        return Swal.fire({
+            title: title,
+            text: text,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: confirmText,
+            cancelButtonText: cancelText,
+            width: 500,
+            padding: '2em',
+            customClass: {
+                confirmButton: 'btn btn-primary',
+                cancelButton: 'btn btn-danger'
+            },
+            buttonsStyling: false
+        });
+    }
+    
+    function showSuccessMessage(title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'success',
+            confirmButtonColor: '#3085d6',
+            confirmButtonText: 'OK',
+            timer: 3000,
+            timerProgressBar: true
+        });
+    }
+    
+    function showErrorMessage(title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'error',
+            confirmButtonColor: '#d33',
+            confirmButtonText: 'OK'
+        });
+    }
+
+    // Get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    const csrftoken = getCookie('csrftoken');
+
+    function performSearch(query) {
+        if (query.trim() === '') {
+            searchResults.hide();
+            resultsContent.empty();
+            return;
+        }
+
+        // Loading state
+        resultsContent.html(`
+            <div class="text-center py-5">
+                <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 text-muted fs-15">
+                    <i class="ri-search-line me-1"></i>Searching for "${query}"...
+                </p>
+            </div>
+        `);
+        searchResults.slideDown();
+
+        $.ajax({
+            url: "{% url 'search_dashboard' %}",
+            type: "POST",
+            data: {
+                search: query,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    displayResults(response.results, response.total_found, query);
+                } else {
+                    resultsContent.html(`
+                        <div class="alert alert-warning border-0 shadow-sm">
+                            <i class="ri-error-warning-line me-2 fs-20"></i>
+                            <strong>${response.error || 'No results found'}</strong>
+                        </div>
+                    `);
+                }
+            },
+            error: function(xhr, status, error) {
+                resultsContent.html(`
+                    <div class="alert alert-danger border-0 shadow-sm">
+                        <i class="ri-close-circle-line me-2 fs-20"></i>
+                        <strong>Error occurred during search. Please try again.</strong>
+                    </div>
+                `);
+            }
+        });
+    }
+
+    function displayResults(results, total, query) {
+        if (results.length === 0) {
+            resultsContent.html(`
+                <div class="text-center py-5">
+                    <i class="ri-search-line text-muted" style="font-size: 4rem; opacity: 0.3;"></i>
+                    <h5 class="mt-3 text-muted">No results found for <strong>"${query}"</strong></h5>
+                    <p class="text-muted">Try searching with a different SKU, product name, or ASIN.</p>
+                </div>
+            `);
+            return;
+        }
+
+        let html = `<div class="alert alert-info border-0 shadow-sm mb-4">
+            <i class="ri-information-line me-2"></i>
+            Found <strong>${total}</strong> result(s) for <strong>"${query}"</strong>
+        </div>`;
+        
+        results.forEach(item => {
+            let badgeClass = '';
+            let icon = '';
+            let statusBadge = '';
+            let actions = '';
+
+            // Determine badge based on category
+            if (item.category === 'matched_asin') {
+                badgeClass = 'badge-matched-asin';
+                icon = 'ri-checkbox-multiple-line';
+                statusBadge = `<span class="badge bg-success match-status-badge ms-2">ASIN Matched</span>`;
+                
+            }
+            else if (item.category === 'sticker_match') {
+                badgeClass = 'badge-sticker-match';
+                icon = 'ri-arrow-left-right-line';
+                statusBadge = `<span class="badge bg-info match-status-badge ms-2">Sticker Match</span>`;
+               
+            }
+            else if (item.category === 'receipt') {
+                badgeClass = 'badge-receipt';
+                icon = 'ri-file-list-3-line';
+                if (item.matched_status === 'unmatched') {
+                    statusBadge = `<span class="badge badge-unmatched match-status-badge ms-2">Unmatched</span>`;
+                } else if (item.matched_status === 'matched') {
+                    statusBadge = `<span class="badge bg-success match-status-badge ms-2">Matched</span>`;
+                }
+                
+            }
+            else if (item.category === 'asin') {
+                badgeClass = 'badge-asin';
+                icon = 'ri-shopping-cart-2-line';
+                statusBadge = `<span class="badge ${item.match_count > 0 ? 'bg-success' : 'bg-secondary'} match-status-badge ms-2">
+                    ${item.match_count} match${item.match_count !== 1 ? 'es' : ''}
+                </span>`;
+                
+            }
+
+            // Build the HTML for each result
+            html += `
+                <div class="card border-0 shadow-sm mb-3" style="border-left: 4px solid #667eea !important;">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge ${badgeClass} px-3 py-2">
+                                        <i class="${icon} me-1"></i> ${item.type}
+                                    </span>
+                                    ${statusBadge}
+                                </div>
+                                
+                                <h6 class="mb-2 fw-bold text-dark">${item.product_name || item.title || item.name || 'N/A'}</h6>
+                                
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-6">
+                                        ${item.sku && item.sku !== 'N/A' ? `<p class="mb-1 small text-muted">
+                                            <i class="ri-barcode-line me-1"></i>
+                                            <strong>SKU:</strong> <code class="bg-light p-1 rounded">${item.sku}</code>
+                                        </p>` : ''}
+                                        ${item.asin ? `<p class="mb-1 small text-muted">
+                                            <i class="ri-price-tag-3-line me-1"></i>
+                                            <strong>ASIN:</strong> <code class="bg-light p-1 rounded">${item.asin}</code>
+                                        </p>` : ''}
+                                    </div>
+                                    <div class="col-md-6">
+                                        ${item.price ? `<p class="mb-1 small text-muted">
+                                            <i class="ri-money-dollar-circle-line me-1"></i>
+                                            <strong>Price:</strong> <span class="text-danger fw-bold">${item.price}</span>
+                                        </p>` : ''}
+                                        ${item.quantity ? `<p class="mb-1 small text-muted">
+                                            <i class="ri-stack-line me-1"></i>
+                                            <strong>Qty:</strong> ${item.quantity}
+                                        </p>` : ''}
+                                        ${item.confidence ? `<p class="mb-1 small text-muted">
+                                            <i class="ri-checkbox-circle-line me-1"></i>
+                                            <strong>Confidence:</strong> ${item.confidence}%
+                                        </p>` : ''}
+                                        ${item.match_count !== undefined ? `<p class="mb-1 small text-muted">
+                                            <i class="ri-link-m me-1"></i>
+                                            <strong>Matches:</strong> ${item.match_count}
+                                        </p>` : ''}
+                                    </div>
+                                </div>
+                                
+                                ${item.matched_at ? `<p class="mb-2 text-muted small">
+                                    <i class="ri-time-line me-1"></i> Matched: ${item.matched_at}
+                                </p>` : ''}
+                                ${item.created_at ? `<p class="mb-0 text-muted small">
+                                    <i class="ri-calendar-line me-1"></i> Created: ${item.created_at}
+                                </p>` : ''}
+                            </div>
+                            
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        resultsContent.html(html);
+    }
+
+    // Action functions
+    function viewMatchedProductDetails(matchId) {
+        // Fetch and display matched product details
+        $.ajax({
+            url: `/matched-product/details/${matchId}/`,
+            type: "GET",
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            success: function(response) {
+                if (response.success) {
+                    let html = `<div class="text-start">
+                        <h6 class="mb-3">Matched Product Details</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Receipt Product:</strong><br>${response.receipt_product || 'N/A'}</p>
+                                <p><strong>Receipt SKU:</strong> ${response.receipt_sku || 'N/A'}</p>
+                                <p><strong>Quantity:</strong> ${response.quantity || '1'}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>ASIN:</strong> <code>${response.asin || 'N/A'}</code></p>
+                                <p><strong>ASIN Title:</strong><br>${response.asin_title || 'N/A'}</p>
+                                <p><strong>Price:</strong> ${response.price || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <p class="mt-3"><strong>Matched At:</strong> ${response.matched_at || 'N/A'}</p>
+                    </div>`;
+                    
+                    Swal.fire({
+                        title: 'Matched Product Details',
+                        html: html,
+                        icon: 'info',
+                        confirmButtonText: 'Close',
+                        width: 600
+                    });
+                } else {
+                    showErrorMessage('Error', response.error || 'Could not fetch details');
+                }
+            },
+            error: function() {
+                showErrorMessage('Error', 'Could not fetch matched product details');
+            }
+        });
+    }
+
+    function deleteMatchedProduct(matchId) {
+        showConfirmation(
+            'Delete Matched Product',
+            'Are you sure you want to delete this matched product?',
+            'Yes, delete it!'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: `/matched-product/delete/${matchId}/`,
+                    type: "POST",
+                    headers: {
+                        'X-CSRFToken': csrftoken
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            showSuccessMessage('Deleted!', 'Matched product deleted successfully');
+                            // Remove from results
+                            $(`#match-${matchId}`).remove();
+                        } else {
+                            showErrorMessage('Error', response.error || 'Deletion failed');
+                        }
+                    },
+                    error: function() {
+                        showErrorMessage('Error', 'Could not delete matched product');
+                    }
+                });
+            }
+        });
+    }
+
+    function viewMatchHistoryDetails(matchId) {
+        // Fetch match history details
+        $.ajax({
+            url: `/match/details/${matchId}/`,
+            type: "GET",
+            headers: {
+                'X-CSRFToken': csrftoken
+            },
+            success: function(response) {
+                if (response.success) {
+                    let html = `<div class="text-start">
+                        <h6 class="mb-3">Sticker-Receipt Match Details</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Sticker Data ID:</strong> ${response.sticker_id || 'N/A'}</p>
+                                <p><strong>Sticker Barcode:</strong> ${response.sticker_barcode || 'N/A'}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Receipt Item ID:</strong> ${response.receipt_id || 'N/A'}</p>
+                                <p><strong>Product Name:</strong> ${response.product_name || 'N/A'}</p>
+                                <p><strong>SKU:</strong> ${response.sku || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <p class="mt-3"><strong>Matched At:</strong> ${response.matched_at || 'N/A'}</p>
+                    </div>`;
+                    
+                    Swal.fire({
+                        title: 'Match Details',
+                        html: html,
+                        icon: 'info',
+                        confirmButtonText: 'Close',
+                        width: 600
+                    });
+                } else {
+                    showErrorMessage('Error', response.error || 'Could not fetch details');
+                }
+            },
+            error: function() {
+                showErrorMessage('Error', 'Could not fetch match details');
+            }
+        });
+    }
+
+    function viewReceiptItemDetails(itemId) {
+        // Redirect to receipt item details page
+        window.open(`/item/details/${itemId}/`, '_blank');
+    }
+
+    function matchWithASIN(itemId) {
+        // Open ASIN matching modal or page
+        window.open(`/item/${itemId}/match-asin/`, '_blank');
+    }
+
+    function viewASINDetails(asinId) {
+        // Redirect to ASIN details page
+        window.open(`/asin/details/${asinId}/`, '_blank');
+    }
+
+    function deleteASIN(asinId) {
+        showConfirmation(
+            'Delete ASIN',
+            'Are you sure you want to delete this ASIN?',
+            'Yes, delete it!'
+        ).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: `/asin/delete/${asinId}/`,
+                    type: "POST",
+                    headers: {
+                        'X-CSRFToken': csrftoken
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            showSuccessMessage('Deleted!', 'ASIN deleted successfully');
+                            // Remove from results
+                            $(`#asin-${asinId}`).remove();
+                        } else {
+                            showErrorMessage('Error', response.error || 'Deletion failed');
+                        }
+                    },
+                    error: function() {
+                        showErrorMessage('Error', 'Could not delete ASIN');
+                    }
+                });
+            }
+        });
+    }
+
+    // Search button click
+    searchBtn.click(function() {
+        performSearch(searchInput.val().trim());
+    });
+
+    // Enter key
+    searchInput.on('keypress', function(e) {
+        if (e.which === 13) {
+            performSearch($(this).val().trim());
+        }
+    });
+
+    // Clear results
+    clearBtn.click(function() {
+        searchResults.slideUp();
+        searchInput.val('');
+        resultsContent.empty();
+    });
+
+    // Live search with debounce
+    let timeout;
+    searchInput.on('input', function() {
+        clearTimeout(timeout);
+        const query = $(this).val().trim();
+        if (query.length >= 2) {
+            timeout = setTimeout(() => {
+                performSearch(query);
+            }, 800);
+        }
+    });
+});
+</script>
+{% endblock %}

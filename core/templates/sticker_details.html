@@ -1,0 +1,54 @@
+{% extends 'AB_base.html' %}
+{% block title %} Sticker Details - #{{ sticker.id }} {% endblock %}
+{% block content %}
+<div class="page-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">Details for Sticker #{{ sticker.id }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-bordered">
+                            <tbody>
+                                <tr>
+                                    <th>ID</th>
+                                    <td>#{{ sticker.id }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Original Filename</th>
+                                    <td>{{ sticker.original_filename }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Status</th>
+                                    <td><span
+                                            class="badge bg-{% if sticker.status == 'done' %}success{% elif sticker.status == 'failed' %}danger{% else %}warning{% endif %}-subtle text-{% if sticker.status == 'done' %}success{% elif sticker.status == 'failed' %}danger{% else %}warning{% endif %} text-uppercase">{{ sticker.status|title }}</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Upload Date</th>
+                                    <td>{{ sticker.upload_date|date:"d M, Y H:i" }}</td>
+                                </tr>
+                                <tr>
+                                    <th>File Size (KB)</th>
+                                    <td>{{ sticker.file_size|floatformat:0 }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Year / Month</th>
+                                    <td>{{ sticker.year }} / {{ sticker.month }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Image/File</th>
+                                    <td><a href="{{ sticker.image_path.url }}" target="_blank" class="btn btn-sm btn-primary">View File</a></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <a href="{% url 'all_stickers' %}" class="btn btn-secondary mt-3">Back to All Stickers</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
